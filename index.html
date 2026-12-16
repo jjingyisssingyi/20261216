@@ -1433,10 +1433,6 @@
     });
   }
 
-  function sleep(ms) {
-    return new Promise(r => setTimeout(r, ms));
-  }
-
   // 직접 조작: 현재 위치에서 바로 잡기
   function triggerManualGrab() {
     if (state.isBusy || state.mode !== 'manual') return;
@@ -1823,8 +1819,13 @@
 
     const rawNick = document.getElementById('nicknameInput').value.trim();
     if (rawNick) {
-      const parsed = rawNick.split(/[
-,]+/).map(s => s.trim()).filter(Boolean);
+      const parsed = rawNick
+        .replace(/\r/g, '\n')
+        .split('\n')
+        .join(',')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
       state.config.nicknames = parsed.length > 0 ? parsed : [...DEFAULT_NICKNAMES];
     } else {
       state.config.nicknames = [...DEFAULT_NICKNAMES];
