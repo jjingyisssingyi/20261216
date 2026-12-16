@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>우리 반 인형뽑기</title>
+<style>
+  :root {
+    --bg-grad-1: #fff6ed;
+    --bg-grad-2: #ffe5d4;
+    --machine-body: #ff8a65;
+    --machine-dark: #d84315;
+    --machine-accent: #ffd54f;
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --text-main: #3e2723;
+    --text-sub: #6d4c41;
+    --card-bg: #ffffff;
+    --btn-left: #4fc3f7;
+    --btn-left-shadow: #0288d1;
+    --btn-right: #4fc3f7;
+    --btn-right-shadow: #0288d1;
+    --btn-grab: #ff7043;
+    --btn-grab-shadow: #d84315;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+    color: var(--text-main);
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 8px 12px 14px;
+    gap: 8px;
+  }
+
+  /* 상단 헤더 */
+  header.top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 18px;
+    padding: 8px 14px;
+    box-shadow: 0 4px 12px rgba(62, 39, 35, 0.08);
+    flex-wrap: wrap;
+  }
+
+  .title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .title-badge {
+    background: var(--machine-body);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.05rem;
+    padding: 5px 12px;
+    border-radius: 12px;
+    letter-spacing: -0.02em;
+  }
+
+  .theme-label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+
+  /* 모드 전환 탭 */
+  .mode-tabs {
+    display: flex;
+    background: #f3ece7;
+    padding: 4px;
+    border-radius: 14px;
+    gap: 4px;
+  }
+
+  .mode-tab {
+    border: none;
+    background: transparent;
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-sub);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mode-tab.active {
+    background: #ffffff;
+    color: var(--machine-dark);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+
+  .mode-tab:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    border: none;
+    background: #f5efeA;
+    color: var(--text-main);
+    font-weight: 700;
+    font-size: 0.88rem;
+    padding: 7px 11px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.08);
+  }
+
+  .icon-btn:active {
+    transform: translateY(1px);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* 메인 레이아웃 (가로: 좌측 기계+조작 / 우측 돌아보기) */
+  .main-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.85fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 860px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* 기계 + 조작 영역 */
+  .machine-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.82);
+    border-radius: 24px;
+    padding: 10px 12px 12px;
+    box-shadow: 0 8px 24px rgba(62, 39, 35, 0.09);
+  }
+
+  /* 모드 안내 배너 */
+  .mode-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 13px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    background: #fff8e1;
+    border: 2px solid #ffe082;
+    color: #5d4037;
+  }
+
+  .mode-banner.auto-mode {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+    color: #1b5e20;
+  }
+
+  .target-pill {
+    background: #ffffff;
+    border: 1.5px solid #ffb74d;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  /* SVG 기계 컨테이너 */
+  .machine-stage {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 290px;
+    max-height: 56dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (max-width: 860px) {
+    .machine-stage {
+      max-height: 46dvh;
+      min-height: 250px;
+    }
+  }
+
+  svg#clawSvg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    display: block;
+    border-radius: 18px;
+    touch-action: manipulation;
+  }
+
+  /* 상태 알림 스트립 (기계와 버튼 사이 - 버튼을 절대 가리지 않음) */
+  .feedback-strip {
+    min-height: 44px;
+    background: #ffffff;
+    border: 2px solid #ffe0b2;
+    border-radius: 14px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .feedback-strip.success {
+    background: #fffde7;
+    border-color: #ffd54f;
+  }
+
+  .feedback-strip.miss {
+    background: #f3f7ff;
+    border-color: #bbdefb;
+  }
+
+  .retry-mini-btn {
+    border: none;
+    background: #42a5f5;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.88rem;
+    padding: 6px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* 큰 조작 버튼 영역 (항상 기계 아래 고정) */
+  .controls-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+    gap: 10px;
+    padding-top: 2px;
+  }
+
+  .controls-bar.auto-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ctrl-btn {
+    border: none;
+    border-radius: 18px;
+    padding: 14px 10px;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, filter 0.12s ease;
+    touch-action: none;
+  }
+
+  .ctrl-btn.move-btn {
+    background: var(--btn-left);
+    box-shadow: 0 5px 0 var(--btn-left-shadow);
+  }
+
+  .ctrl-btn.grab-btn {
+    background: var(--btn-grab);
+    box-shadow: 0 5px 0 var(--btn-grab-shadow);
+    font-size: 1.2rem;
+  }
+
+  .ctrl-btn.auto-btn {
+    background: #43a047;
+    box-shadow: 0 5px 0 #1b5e20;
+    font-size: 1.2rem;
+  }
+
+  .ctrl-btn:active:not(:disabled),
+  .ctrl-btn.pressing:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.25);
+  }
+
+  .ctrl-btn:disabled {
+    background: #cfd8dc !important;
+    box-shadow: 0 4px 0 #b0bec5 !important;
+    color: #78909c;
+    cursor: not-allowed;
+  }
+
+  /* 우측 패널: 결과 카드 + 함께 돌아보기 */
+  .side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-card {
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 20px;
+    padding: 12px 14px;
+    box-shadow: 0 6px 18px rgba(62, 39, 35, 0.07);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .panel-title {
+    font-size: 1rem;
+    font-weight: 900;
+    margin: 0;
+  }
+
+  .remain-badge {
+    background: #ffe0b2;
+    color: #e65100;
+    font-weight: 900;
+    font-size: 0.88rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  /* 방금 뽑은 인형 결과 카드 */
+  .result-showcase {
+    background: linear-gradient(135deg, #fffdf7, #fff3e0);
+    border: 2.5px dashed #ffb74d;
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+  }
+
+  .result-icon-box {
+    width: 56px;
+    height: 56px;
+    background: #ffffff;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+
+  .result-text h3 {
+    margin: 0 0 3px;
+    font-size: 1.05rem;
+    font-weight: 900;
+  }
+
+  .result-text p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    line-height: 1.35;
+  }
+
+  /* 뽑힌 순서 기록 */
+  .history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    gap: 7px;
+    max-height: 185px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .history-item {
+    position: relative;
+    background: #faf6f2;
+    border: 1.5px solid #eadfd5;
+    border-radius: 12px;
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .order-num {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    background: #ff8a65;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .history-name {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--text-main);
+    word-break: keep-all;
+  }
+
+  .empty-history {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 16px 8px;
+    color: #8d6e63;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  /* 교사용 발문 아코디언 */
+  details.teacher-guide {
+    background: #f8f5f2;
+    border-radius: 14px;
+    padding: 9px 12px;
+    border: 1.5px solid #e0d6ce;
+  }
+
+  details.teacher-guide summary {
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+    color: #4e342e;
+  }
+
+  .guide-questions {
+    margin: 8px 0 6px;
+    padding-left: 18px;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: #3e2723;
+    font-weight: 700;
+  }
+
+  .guide-note {
+    margin: 6px 0 0;
+    font-size: 0.78rem;
+    color: #6d4c41;
+    background: #fff;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+
+  /* 설정 모달 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(38, 24, 18, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: #ffffff;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    border-radius: 22px;
+    padding: 18px 20px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .modal-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 900;
+  }
+
+  .notice-box {
+    background: #fff3e0;
+    border-left: 4px solid #ff9800;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #4e342e;
+    margin-bottom: 12px;
+  }
+
+  .setting-group {
+    margin-bottom: 12px;
+  }
+
+  .setting-group label.group-title {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 900;
+    margin-bottom: 5px;
+    color: #4e342e;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip-btn {
+    border: 1.5px solid #d7ccc8;
+    background: #faf8f7;
+    color: #4e342e;
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 6px 11px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .chip-btn.selected {
+    background: #ff8a65;
+    border-color: #e64a19;
+    color: #ffffff;
+  }
+
+  .nickname-area {
+    width: 100%;
+    min-height: 68px;
+    border: 1.5px solid #d7ccc8;
+    border-radius: 10px;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 0.84rem;
+    resize: vertical;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .primary-save-btn {
+    border: none;
+    background: #ff7043;
+    color: #fff;
+    font-weight: 900;
+    font-size: 0.92rem;
+    padding: 10px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  .cancel-btn {
+    border: none;
+    background: #eceff1;
+    color: #455a64;
+    font-weight: 800;
+    font-size: 0.92rem;
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  /* 모두 만났어요 오버레이 배지 */
+  .complete-banner {
+    background: #e8f5e9;
+    border: 2px solid #66bb6a;
+    border-radius: 14px;
+    padding: 10px 12px;
+    text-align: center;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .complete-banner.show {
+    display: flex;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- 상단 바 -->
+  <header class="top-bar">
+    <div class="title-wrap">
+      <span class="title-badge">🍓 우리 반 인형뽑기</span>
+      <span class="theme-label" id="themeDisplay">상큼 과일 인형 가게</span>
+    </div>
+
+    <div class="mode-tabs" role="tablist" aria-label="놀이 모드 선택">
+      <button class="mode-tab active" id="tabManual" onclick="switchMode('manual')">🕹️ 직접 집게 움직이기</button>
+      <button class="mode-tab" id="tabAuto" onclick="switchMode('auto')">🎲 차례 공정하게 뽑기</button>
+    </div>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="soundBtn" onclick="toggleSound()" title="소리 켜기/끄기">🔇 소리 꺼짐</button>
+      <button class="icon-btn" id="resetBtn" onclick="confirmReset()">🔄 처음부터</button>
+      <button class="icon-btn" id="settingsBtn" onclick="openSettings()">⚙️ 교사 설정</button>
+    </div>
+  </header>
+
+  <!-- 메인 작업 공간 -->
+  <main class="main-grid">
+    <!-- 좌측: 인형뽑기 기계 + 조작부 -->
+    <section class="machine-column">
+      <div class="mode-banner" id="modeBanner">
+        <span id="modeDesc">직접 탐색 모드: 좌우 버튼이나 기계 위를 눌러 위치를 정하고 잡아보세요!</span>
+        <span class="target-pill" id="targetPill">🎯 목표: 인형을 눌러 표시</span>
+      </div>
+
+      <div class="machine-stage">
+        <svg id="clawSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-label="우리 반 인형뽑기 기계">
+          <defs>
+            <!-- 유리창 반사 그라데이션 -->
+            <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+              <stop offset="35%" stop-color="#ffffff" stop-opacity="0.08" />
+              <stop offset="65%" stop-color="#ffffff" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02" />
+            </linearGradient>
+            <!-- 출구 슈트 그라데이션 -->
+            <linearGradient id="chuteGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e0f7fa" stop-opacity="0.65" />
+              <stop offset="100%" stop-color="#80deea" stop-opacity="0.85" />
+            </linearGradient>
+            <!-- 기계 바닥 그림자 -->
+            <linearGradient id="floorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f5e6d3" />
+              <stop offset="100%" stop-color="#e6ccb2" />
+            </linearGradient>
+          </defs>
+
+          <!-- 외곽 본체 프레임 -->
+          <rect id="machineOuter" x="14" y="8" width="772" height="484" rx="28" fill="#ff8a65" stroke="#d84315" stroke-width="5" />
+          <!-- 상단 간판 장식 -->
+          <rect id="machineHeader" x="42" y="18" width="716" height="42" rx="14" fill="#ffd54f" stroke="#f57f17" stroke-width="3" />
+          <text id="machineSignText" x="400" y="45" text-anchor="middle" font-size="20" font-weight="900" fill="#4e342e">🍓 상큼 과일 인형 가게 🍎</text>
+
+          <!-- 유리창 내부 배경 -->
+          <rect id="glassInterior" x="42" y="68" width="716" height="398" rx="18" fill="#fffdf9" stroke="#d7ccc8" stroke-width="3" />
+
+          <!-- 테마 배경 장식 레이어 -->
+          <g id="themeDecorLayer"></g>
+
+          <!-- 상단 집게 레일 -->
+          <rect x="60" y="84" width="680" height="12" rx="6" fill="#90a4ae" stroke="#546e7a" stroke-width="2" />
+          <line x1="66" y1="90" x2="734" y2="90" stroke="#eceff1" stroke-width="2" stroke-dasharray="10 8" />
+
+          <!-- 지난 시도 위치 옅은 잔상 레이어 -->
+          <g id="lastAttemptLayer" opacity="0.45"></g>
+
+          <!-- 기계 바닥면 -->
+          <rect x="44" y="388" width="712" height="76" rx="12" fill="url(#floorGrad)" />
+          <line x1="44" y1="388" x2="756" y2="388" stroke="#d7ccc8" stroke-width="2" />
+
+          <!-- 좌측 하단 인형 출구 (투명 아크릴 박스 + 문) -->
+          <g id="chuteGroup">
+            <rect x="54" y="318" width="124" height="142" rx="12" fill="url(#chuteGrad)" stroke="#00acc1" stroke-width="3" />
+            <rect x="64" y="378" width="104" height="74" rx="8" fill="#263238" opacity="0.82" />
+            <text x="116" y="344" text-anchor="middle" font-size="14" font-weight="900" fill="#006064">⬇️ 나오는 곳</text>
+            <text x="116" y="420" text-anchor="middle" font-size="13" font-weight="800" fill="#80deea">인형 출구</text>
+          </g>
+
+          <!-- 인형들이 놓이는 레이어 -->
+          <g id="dollsLayer"></g>
+
+          <!-- 잡혀서 올라가는 인형 레이어 -->
+          <g id="grabbedDollLayer"></g>
+
+          <!-- 집게 및 와이어 시스템 -->
+          <g id="clawSystem">
+            <!-- 수직 가이드 점선 (집게 아래 조준 보조선) -->
+            <line id="aimGuideLine" x1="400" y1="120" x2="400" y2="430" stroke="#ff7043" stroke-width="2" stroke-dasharray="5 6" opacity="0.45" />
+            <!-- 신축 와이어 줄 -->
+            <line id="clawWire" x1="400" y1="96" x2="400" y2="145" stroke="#455a64" stroke-width="4" />
+            <!-- 레일 위 이동 캐리지 -->
+            <g id="clawCarriage" transform="translate(400, 90)">
+              <rect x="-26" y="-14" width="52" height="26" rx="8" fill="#ff7043" stroke="#bf360c" stroke-width="2.5" />
+              <circle cx="-14" cy="0" r="5" fill="#ffd54f" />
+              <circle cx="14" cy="0" r="5" fill="#ffd54f" />
+            </g>
+            <!-- 집게 헤드 및 좌우 집게발 -->
+            <g id="clawHead" transform="translate(400, 145)">
+              <!-- 왼쪽 집게발 -->
+              <path id="clawLeftArm" d="M -8 6 Q -34 26 -18 52 L -10 47 Q -21 28 -4 12 Z" fill="#cfd8dc" stroke="#37474f" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- 오른쪽 집게발 -->
+              <path id="clawRightArm" d="M 8 6 Q 34 26 18 52 L 10 47 Q 21 28 4 12 Z" fill="#cfd8dc" stroke="#37474f" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- 중앙 관절 허브 -->
+              <rect x="-15" y="-6" width="30" height="18" rx="7" fill="#546e7a" stroke="#263238" stroke-width="2.5" />
+              <circle cx="0" cy="3" r="5" fill="#ffd54f" />
+            </g>
+          </g>
+
+          <!-- 전면 유리 반사 효과 (터치 방해 안 하도록 pointer-events: none) -->
+          <rect x="42" y="68" width="716" height="398" rx="18" fill="url(#glassShine)" pointer-events="none" />
+        </svg>
+      </div>
+
+      <!-- 상태 안내 메시지 (버튼을 가리지 않음) -->
+      <div class="feedback-strip" id="feedbackStrip">
+        <span id="feedbackText">좌우 버튼으로 집게를 움직이거나, 기계 안을 눌러 위치를 정해보세요!</span>
+        <button class="retry-mini-btn" id="retryBtn" style="display:none;" onclick="resetClawPosition()">다시 해보기</button>
+      </div>
+
+      <!-- 하단 큰 조작 버튼 -->
+      <div class="controls-bar" id="controlsBar">
+        <button class="ctrl-btn move-btn" id="btnLeft" aria-label="왼쪽으로 이동">◀ 왼쪽</button>
+        <button class="ctrl-btn move-btn" id="btnRight" aria-label="오른쪽으로 이동">오른쪽 ▶</button>
+        <button class="ctrl-btn grab-btn" id="btnGrab" onclick="triggerManualGrab()">✊ 잡기!</button>
+      </div>
+    </section>
+
+    <!-- 우측: 결과 카드 + 뽑힌 순서 + 교사 돌아보기 -->
+    <aside class="side-column">
+      <!-- 방금 뽑힌 인형 결과 카드 -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">🎁 방금 만난 인형</h2>
+          <span class="remain-badge" id="remainBadge">남은 인형 10 / 10개</span>
+        </div>
+
+        <div class="result-showcase" id="resultShowcase">
+          <div class="result-icon-box" id="resultIconBox">
+            <span style="font-size:1.8rem;">🧸</span>
+          </div>
+          <div class="result-text">
+            <h3 id="resultTitle">아직 뽑기 전이에요</h3>
+            <p id="resultDesc">인형을 잡아서 출구로 데려오면 여기에서 크게 만날 수 있어요.</p>
+          </div>
+        </div>
+
+        <!-- 전부 뽑았을 때 완료 안내 -->
+        <div class="complete-banner" id="completeBanner" style="margin-top:8px;">
+          <strong>🎉 기계 안의 인형을 모두 만났어요!</strong>
+          <button class="primary-save-btn" onclick="resetGameKeepSettings()">다시 시작하기</button>
+        </div>
+      </div>
+
+      <!-- 뽑힌 순서 그림 기록 -->
+      <div class="panel-card" style="flex:1; display:flex; flex-direction:column;">
+        <div class="panel-header">
+          <h2 class="panel-title">📋 뽑힌 순서 기록</h2>
+          <span style="font-size:0.78rem; color:#8d6e63; font-weight:700;">새로고침 시 초기화</span>
+        </div>
+        <div class="history-grid" id="historyGrid">
+          <div class="empty-history">인형을 뽑으면 순서대로 그림이 남아요!</div>
+        </div>
+      </div>
+
+      <!-- 교사용 함께 돌아보기 발문 -->
+      <details class="teacher-guide">
+        <summary>💬 함께 돌아보기 (교사용 질문 펼치기)</summary>
+        <ul class="guide-questions">
+          <li>집게를 어디에 내려봤나요?</li>
+          <li>다음에는 무엇을 바꿔보고 싶나요?</li>
+          <li>같은 방법으로 해보면 어떻게 될까요?</li>
+        </ul>
+        <p class="guide-note">
+          ※ 안내: 뽑힌 결과로 유아의 역할이나 참여를 강제하지 않으며, ‘차례 공정하게 뽑기’는 아이들과 미리 합의한 경우에만 사용합니다.
+        </p>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<!-- 교사 설정 모달 -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="settingsTitle">⚙️ 교사 설정 및 놀이 구성</h2>
+      <button class="icon-btn" onclick="closeSettings()">✕ 닫기</button>
+    </div>
+
+    <div class="notice-box">
+      <strong>⚠️ 초기화 및 개인정보 안내:</strong><br/>
+      • <strong>대상 수, 인형 종류, 중복 여부, 배치 방식</strong>을 변경하고 저장하면 <strong>현재 진행 기록과 뽑힌 순서가 초기화</strong>됩니다.<br/>
+      • 가상 별명과 기록은 현재 화면의 메모리에서만 사용되며 외부 서버로 전송되지 않고, <strong>새로고침하면 모두 지워집니다.</strong>
+    </div>
+
+    <div class="setting-group">
+      <label class="group-title">1. 기계에 넣을 대상</label>
+      <div class="chip-row" data-key="itemType">
+        <button class="chip-btn selected" data-val="fruit">🍓 과일 인형</button>
+        <button class="chip-btn" data-val="winter">🎁 겨울 선물</button>
+        <button class="chip-btn" data-val="emoji">🎨 그림·이모티콘</button>
+        <button class="chip-btn" data-val="nickname">🏷️ 번호·가상 별명 인형</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="group-title">2. 대상 수</label>
+      <div class="chip-row" data-key="count">
+        <button class="chip-btn selected" data-val="10">10개</button>
+        <button class="chip-btn" data-val="20">20개</button>
+        <button class="chip-btn" data-val="30">30개</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="group-title">3. 인형 크기 & 배치 방식</label>
+      <div class="chip-row" data-key="sizeMode" style="margin-bottom:6px;">
+        <button class="chip-btn" data-val="same">모두 같은 크기</button>
+        <button class="chip-btn selected" data-val="mixed">크고 작은 인형 섞기</button>
+      </div>
+      <div class="chip-row" data-key="layoutMode">
+        <button class="chip-btn" data-val="row">찾기 쉽게 한 줄씩 놓기</button>
+        <button class="chip-btn selected" data-val="scatter">서로 다른 위치에 흩어 놓기</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="group-title">4. 직접 조작 난이도 & 집게 속도</label>
+      <div class="chip-row" data-key="assistMode" style="margin-bottom:6px;">
+        <button class="chip-btn selected" data-val="assist">인형 가까이 가면 중심 맞춤 도움</button>
+        <button class="chip-btn" data-val="exact">누른 위치에서 그대로 내리기</button>
+      </div>
+      <div class="chip-row" data-key="speed">
+        <button class="chip-btn" data-val="slow">천천히</button>
+        <button class="chip-btn selected" data-val="normal">보통</button>
+        <button class="chip-btn" data-val="fast">빠르게</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="group-title">5. 한 번 뽑힌 대상 처리 & 이름표 표시</label>
+      <div class="chip-row" data-key="removeMode" style="margin-bottom:6px;">
+        <button class="chip-btn selected" data-val="exclude">기계에서 제외하기</button>
+        <button class="chip-btn" data-val="keep">다음 차례에 다시 넣기</button>
+      </div>
+      <div class="chip-row" data-key="labelMode">
+        <button class="chip-btn selected" data-val="none">이름표 표시하지 않기</button>
+        <button class="chip-btn" data-val="number">번호 표시 (1, 2, 3...)</button>
+        <button class="chip-btn" data-val="nickname">교사가 입력한 가상 별명 표시</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="group-title">6. 기계 디자인 테마</label>
+      <div class="chip-row" data-key="theme">
+        <button class="chip-btn selected" data-val="fruitshop">🍓 상큼 과일 인형 가게</button>
+        <button class="chip-btn" data-val="winter">❄️ 따뜻한 겨울 선물 가게</button>
+        <button class="chip-btn" data-val="cardboard">📦 아이들이 꾸민 종이상자 기계</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <label class="group-title" for="nicknameInput">7. 가상 별명 목록 (쉼표 또는 줄바꿈으로 구분, 실명 대신 별명 권장)</label>
+      <textarea id="nicknameInput" class="nickname-area" placeholder="예: 달콤사과, 햇살딸기, 노랑바나나, 반짝포도, 동글수박..."></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button class="cancel-btn" onclick="closeSettings()">취소</button>
+      <button class="primary-save-btn" onclick="applySettings()">설정 적용 및 새로 시작</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // 1. 과일 인형 / 선물 / 이모티콘 데이터 정의
+  // ==========================================
+  const FRUIT_ITEMS = [
+    { id: 'apple', name: '빨간 사과', color: '#ef5350', accent: '#c62828', leaf: '#66bb6a' },
+    { id: 'strawberry', name: '달콤 딸기', color: '#ec407a', accent: '#ad1457', leaf: '#43a047' },
+    { id: 'banana', name: '노란 바나나', color: '#ffee58', accent: '#fbc02d', leaf: '#8d6e63' },
+    { id: 'tangerine', name: '상큼 귤', color: '#ffa726', accent: '#ef6c00', leaf: '#4caf50' },
+    { id: 'grape', name: '보라 포도', color: '#ab47bc', accent: '#6a1b9a', leaf: '#66bb6a' },
+    { id: 'watermelon', name: '초록 수박', color: '#66bb6a', accent: '#2e7d32', leaf: '#ef5350' },
+    { id: 'pineapple', name: '파인애플', color: '#ffca28', accent: '#ff8f00', leaf: '#2e7d32' },
+    { id: 'peach', name: '분홍 복숭아', color: '#ff8a80', accent: '#ff5252', leaf: '#66bb6a' },
+    { id: 'pear', name: '연두 배', color: '#d4e157', accent: '#9e9d24', leaf: '#795548' },
+    { id: 'blueberry', name: '블루베리', color: '#5c6bc0', accent: '#283593', leaf: '#81c784' }
+  ];
+
+  const WINTER_ITEMS = [
+    { id: 'gift_red', name: '빨간 선물상자', color: '#ef5350', ribbon: '#ffd54f' },
+    { id: 'gift_blue', name: '파란 선물상자', color: '#42a5f5', ribbon: '#ffffff' },
+    { id: 'snowman', name: '눈사람 인형', color: '#eceff1', ribbon: '#ff7043' },
+    { id: 'tree', name: '초록 트리 인형', color: '#43a047', ribbon: '#ffd54f' },
+    { id: 'ginger', name: '진저 쿠키 인형', color: '#a1887f', ribbon: '#ef5350' },
+    { id: 'bell', name: '황금 종 인형', color: '#ffca28', ribbon: '#e53935' },
+    { id: 'sock', name: '겨울 양말 인형', color: '#ec407a', ribbon: '#ffffff' },
+    { id: 'star', name: '반짝 별 인형', color: '#ffee58', ribbon: '#ff8f00' }
+  ];
+
+  const EMOJI_ITEMS = [
+    { emoji: '🚀', name: '우주 로켓' },
+    { emoji: '🦖', name: '초록 공룡' },
+    { emoji: '🚗', name: '붕붕 자동차' },
+    { emoji: '🌈', name: '무지개 구름' },
+    { emoji: '⚽', name: '축구공' },
+    { emoji: '🎨', name: '물감 팔레트' },
+    { emoji: '🧸', name: '곰돌이' },
+    { emoji: '🚒', name: '소방차' },
+    { emoji: '🦋', name: '팔랑 나비' },
+    { emoji: '👑', name: '반짝 왕관' }
+  ];
+
+  const DEFAULT_NICKNAMES = [
+    '달콤사과', '햇살딸기', '노랑바나나', '상큼귤', '보라포도',
+    '초록수박', '반짝파인애플', '분홍복숭아', '연두배', '동글블루베리',
+    '별빛구름', '무지개방울', '숲속도토리', '하늘바람', '꿀벌친구'
+  ];
+
+  // ==========================================
+  // 2. 전역 상태 관리
+  // ==========================================
+  const state = {
+    mode: 'manual', // 'manual' | 'auto'
+    soundOn: false,
+    isBusy: false,
+    movingDir: 0, // -1 (left), 0 (stop), 1 (right)
+    animFrameId: null,
+    claw: {
+      x: 400,
+      y: 145,
+      minX: 205, // 출구(54~178) 오른쪽부터 이동 가능
+      maxX: 720,
+      restY: 145,
+      openAngle: 1 // 1: 열림, 0: 닫힘
+    },
+    dolls: [],
+    history: [],
+    targetDollId: null,
+    lastAttemptX: null,
+    config: {
+      itemType: 'fruit',
+      count: 10,
+      sizeMode: 'mixed',
+      layoutMode: 'scatter',
+      assistMode: 'assist',
+      speed: 'normal',
+      removeMode: 'exclude',
+      labelMode: 'none',
+      theme: 'fruitshop',
+      nicknames: [...DEFAULT_NICKNAMES]
+    }
+  };
+
+  // ==========================================
+  // 3. Web Audio API 효과음 (외부 파일 불필요)
+  // ==========================================
+  let audioCtx = null;
+  function playTone(freq, duration = 0.08, type = 'sine', vol = 0.08) {
+    if (!state.soundOn) return;
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  function playWinSound() {
+    if (!state.soundOn) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      setTimeout(() => playTone(f, 0.16, 'triangle', 0.1), idx * 90);
+    });
+  }
+
+  function playMissSound() {
+    if (!state.soundOn) return;
+    playTone(330, 0.14, 'sine', 0.07);
+    setTimeout(() => playTone(260, 0.18, 'sine', 0.07), 120);
+  }
+
+  function toggleSound() {
+    state.soundOn = !state.soundOn;
+    const btn = document.getElementById('soundBtn');
+    btn.textContent = state.soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+    if (state.soundOn) playTone(587.33, 0.1, 'triangle', 0.09);
+  }
+
+  // ==========================================
+  // 4. 과일 인형 및 오브젝트 SVG 생성기
+  // ==========================================
+  function createDollGraphicSVG(doll, size = 56) {
+    const half = size / 2;
+    if (doll.kind === 'fruit') {
+      const f = doll.meta;
+      let bodyShape = '';
+      if (f.id === 'apple' || f.id === 'peach') {
+        bodyShape = `
+          <path d="M 0 ${-half*0.55} C ${-half*0.85} ${-half*0.85}, ${-half*0.95} ${half*0.65}, 0 ${half*0.82} C ${half*0.95} ${half*0.65}, ${half*0.85} ${-half*0.85}, 0 ${-half*0.55} Z" fill="${f.color}" stroke="${f.accent}" stroke-width="2.5"/>
+          <path d="M 0 ${-half*0.55} Q 4 ${-half*0.92} 10 ${-half*0.88}" stroke="#6d4c41" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="${-half*0.24}" cy="${-half*0.72}" rx="${half*0.22}" ry="${half*0.11}" transform="rotate(-25 ${-half*0.24} ${-half*0.72})" fill="${f.leaf}"/>
+        `;
+      } else if (f.id === 'strawberry') {
+        bodyShape = `
+          <path d="M ${-half*0.72} ${-half*0.42} C ${-half*0.85} ${half*0.2}, ${-half*0.35} ${half*0.85}, 0 ${half*0.88} C ${half*0.35} ${half*0.85}, ${half*0.85} ${half*0.2}, ${half*0.72} ${-half*0.42} Q 0 ${-half*0.65} ${-half*0.72} ${-half*0.42} Z" fill="${f.color}" stroke="${f.accent}" stroke-width="2.5"/>
+          <path d="M ${-half*0.55} ${-half*0.48} L 0 ${-half*0.25} L ${half*0.55} ${-half*0.48} L ${half*0.2} ${-half*0.75} L 0 ${-half*0.58} L ${-half*0.2} ${-half*0.75} Z" fill="${f.leaf}"/>
+          <circle cx="${-half*0.32}" cy="${half*0.35}" r="1.6" fill="#fff9c4"/>
+          <circle cx="${half*0.32}" cy="${half*0.35}" r="1.6" fill="#fff9c4"/>
+          <circle cx="0" cy="${half*0.56}" r="1.6" fill="#fff9c4"/>
+        `;
+      } else if (f.id === 'banana') {
+        bodyShape = `
+          <path d="M ${-half*0.55} ${-half*0.72} C ${-half*0.85} ${half*0.15}, ${-half*0.25} ${half*0.92}, ${half*0.75} ${half*0.62} C ${half*0.35} ${half*0.45}, ${-half*0.15} ${half*0.05}, ${-half*0.22} ${-half*0.72} Z" fill="${f.color}" stroke="${f.accent}" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="${-half*0.52}" y="${-half*0.82}" width="${half*0.26}" height="${half*0.14}" rx="3" fill="${f.leaf}"/>
+        `;
+      } else if (f.id === 'grape') {
+        bodyShape = `
+          <circle cx="${-half*0.32}" cy="${-half*0.25}" r="${half*0.32}" fill="${f.color}" stroke="${f.accent}" stroke-width="2"/>
+          <circle cx="${half*0.32}" cy="${-half*0.25}" r="${half*0.32}" fill="${f.color}" stroke="${f.accent}" stroke-width="2"/>
+          <circle cx="0" cy="${-half*0.32}" r="${half*0.34}" fill="${f.color}" stroke="${f.accent}" stroke-width="2"/>
+          <circle cx="${-half*0.24}" cy="${half*0.22}" r="${half*0.32}" fill="${f.color}" stroke="${f.accent}" stroke-width="2"/>
+          <circle cx="${half*0.24}" cy="${half*0.22}" r="${half*0.32}" fill="${f.color}" stroke="${f.accent}" stroke-width="2"/>
+          <circle cx="0" cy="${half*0.52}" r="${half*0.3}" fill="${f.color}" stroke="${f.accent}" stroke-width="2"/>
+          <ellipse cx="0" cy="${-half*0.72}" rx="${half*0.32}" ry="${half*0.13}" fill="${f.leaf}"/>
+        `;
+      } else if (f.id === 'watermelon') {
+        bodyShape = `
+          <circle cx="0" cy="0" r="${half*0.78}" fill="${f.color}" stroke="${f.accent}" stroke-width="2.5"/>
+          <path d="M ${-half*0.35} ${-half*0.68} Q ${-half*0.2} 0 ${-half*0.35} ${half*0.68}" stroke="#1b5e20" stroke-width="3" fill="none"/>
+          <path d="M ${half*0.35} ${-half*0.68} Q ${half*0.2} 0 ${half*0.35} ${half*0.68}" stroke="#1b5e20" stroke-width="3" fill="none"/>
+        `;
+      } else if (f.id === 'pineapple') {
+        bodyShape = `
+          <path d="M ${-half*0.35} ${-half*0.55} L ${-half*0.2} ${-half*0.92} L 0 ${-half*0.65} L ${half*0.2} ${-half*0.92} L ${half*0.35} ${-half*0.55} Z" fill="${f.leaf}"/>
+          <ellipse cx="0" cy="${half*0.1}" rx="${half*0.66}" ry="${half*0.74}" fill="${f.color}" stroke="${f.accent}" stroke-width="2.5"/>
+        `;
+      } else {
+        // 귤, 배, 블루베리
+        bodyShape = `
+          <circle cx="0" cy="${half*0.06}" r="${half*0.74}" fill="${f.color}" stroke="${f.accent}" stroke-width="2.5"/>
+          <ellipse cx="${half*0.14}" cy="${-half*0.72}" rx="${half*0.26}" ry="${half*0.12}" transform="rotate(-18 ${half*0.14} ${-half*0.72})" fill="${f.leaf}"/>
+        `;
+      }
+
+      // 귀여운 인형 눈, 볼터치, 미소 공통 추가
+      return `
+        ${bodyShape}
+        <circle cx="${-half*0.22}" cy="${half*0.04}" r="2.7" fill="#3e2723"/>
+        <circle cx="${half*0.22}" cy="${half*0.04}" r="2.7" fill="#3e2723"/>
+        <circle cx="${-half*0.34}" cy="${half*0.16}" r="3.4" fill="#ff8a80" opacity="0.65"/>
+        <circle cx="${half*0.34}" cy="${half*0.16}" r="3.4" fill="#ff8a80" opacity="0.65"/>
+        <path d="M ${-half*0.14} ${half*0.18} Q 0 ${half*0.32} ${half*0.14} ${half*0.18}" stroke="#3e2723" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      `;
+    }
+
+    if (doll.kind === 'winter') {
+      const w = doll.meta;
+      return `
+        <rect x="${-half*0.72}" y="${-half*0.58}" width="${half*1.44}" height="${half*1.32}" rx="10" fill="${w.color}" stroke="#4e342e" stroke-width="2.2"/>
+        <rect x="${-half*0.14}" y="${-half*0.58}" width="${half*0.28}" height="${half*1.32}" fill="${w.ribbon}"/>
+        <path d="M 0 ${-half*0.58} C ${-half*0.4} ${-half*0.95}, ${-half*0.5} ${-half*0.55}, 0 ${-half*0.58} C ${half*0.5} ${-half*0.55}, ${half*0.4} ${-half*0.95}, 0 ${-half*0.58}" fill="${w.ribbon}" stroke="#4e342e" stroke-width="1.5"/>
+        <circle cx="${-half*0.28}" cy="${half*0.05}" r="2.5" fill="#3e2723"/>
+        <circle cx="${half*0.28}" cy="${half*0.05}" r="2.5" fill="#3e2723"/>
+        <path d="M ${-half*0.12} ${half*0.2} Q 0 ${half*0.32} ${half*0.12} ${half*0.2}" stroke="#3e2723" stroke-width="2" fill="none" stroke-linecap="round"/>
+      `;
+    }
+
+    if (doll.kind === 'emoji') {
+      return `
+        <circle cx="0" cy="0" r="${half*0.78}" fill="#ffffff" stroke="#ffb74d" stroke-width="2.5"/>
+        <text x="0" y="${half*0.28}" text-anchor="middle" font-size="${size*0.56}">${doll.meta.emoji}</text>
+      `;
+    }
+
+    // nickname 전용 둥근 봉제인형
+    return `
+      <circle cx="0" cy="${half*0.05}" r="${half*0.76}" fill="${doll.meta.color}" stroke="#5d4037" stroke-width="2.5"/>
+      <circle cx="${-half*0.48}" cy="${-half*0.58}" r="${half*0.24}" fill="${doll.meta.color}" stroke="#5d4037" stroke-width="2"/>
+      <circle cx="${half*0.48}" cy="${-half*0.58}" r="${half*0.24}" fill="${doll.meta.color}" stroke="#5d4037" stroke-width="2"/>
+      <circle cx="${-half*0.22}" cy="${half*0.02}" r="2.6" fill="#3e2723"/>
+      <circle cx="${half*0.22}" cy="${half*0.02}" r="2.6" fill="#3e2723"/>
+      <path d="M ${-half*0.12} ${half*0.16} Q 0 ${half*0.28} ${half*0.12} ${half*0.16}" stroke="#3e2723" stroke-width="2" fill="none" stroke-linecap="round"/>
+    `;
+  }
+
+  // ==========================================
+  // 5. 인형 초기화 및 렌더링
+  // ==========================================
+  function buildDolls() {
+    const { itemType, count, sizeMode, layoutMode, nicknames } = state.config;
+    const list = [];
+
+    for (let i = 0; i < count; i++) {
+      let kind = itemType;
+      let meta = null;
+      let baseName = '';
+
+      if (itemType === 'fruit') {
+        meta = FRUIT_ITEMS[i % FRUIT_ITEMS.length];
+        baseName = meta.name;
+      } else if (itemType === 'winter') {
+        meta = WINTER_ITEMS[i % WINTER_ITEMS.length];
+        baseName = meta.name;
+      } else if (itemType === 'emoji') {
+        meta = EMOJI_ITEMS[i % EMOJI_ITEMS.length];
+        baseName = meta.name;
+      } else {
+        const f = FRUIT_ITEMS[i % FRUIT_ITEMS.length];
+        meta = { color: f.color };
+        baseName = nicknames[i % nicknames.length] || `인형 ${i + 1}`;
+      }
+
+      const customNick = nicknames[i % nicknames.length] || `${baseName} ${i + 1}`;
+      const size = sizeMode === 'mixed'
+        ? (i % 3 === 0 ? 64 : (i % 3 === 1 ? 54 : 46))
+        : 54;
+
+      list.push({
+        id: `doll_${i + 1}`,
+        index: i + 1,
+        kind,
+        meta,
+        baseName,
+        nickname: customNick,
+        size,
+        x: 240,
+        y: 410,
+        rot: 0
+      });
+    }
+
+    // 위치 배치 (출구 x: 54~178 을 피해 x: 215 ~ 715 구간에 배치)
+    const minX = 220;
+    const maxX = 710;
+    if (layoutMode === 'row') {
+      const cols = Math.min(count, 10);
+      const stepX = (maxX - minX) / Math.max(cols - 1, 1);
+      list.forEach((d, idx) => {
+        const col = idx % 10;
+        const row = Math.floor(idx / 10);
+        d.x = cols === 1 ? 465 : minX + col * stepX;
+        d.y = 426 - row * 28;
+        d.rot = 0;
+      });
+    } else {
+      // 흩어 놓기 (겹침 완화)
+      list.forEach((d, idx) => {
+        const band = idx % 3;
+        const baseX = minX + ((idx + 0.5) / count) * (maxX - minX);
+        const jitterX = (Math.random() - 0.5) * 38;
+        d.x = Math.max(minX, Math.min(maxX, baseX + jitterX));
+        d.y = 392 + band * 18 + (Math.random() - 0.5) * 8;
+        d.rot = (Math.random() - 0.5) * 18;
+      });
+      // 뒤쪽(y 작은 것)이 먼저 그려지도록 정렬
+      list.sort((a, b) => a.y - b.y);
+    }
+
+    state.dolls = list;
+    state.targetDollId = null;
+    updateTargetPill();
+  }
+
+  function renderDolls() {
+    const layer = document.getElementById('dollsLayer');
+    layer.innerHTML = '';
+
+    state.dolls.forEach(doll => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `translate(${doll.x.toFixed(1)}, ${doll.y.toFixed(1)}) rotate(${doll.rot.toFixed(1)})`);
+      g.style.cursor = 'pointer';
+
+      // 바닥 그림자
+      const shadow = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+      shadow.setAttribute('cx', '0');
+      shadow.setAttribute('cy', (doll.size * 0.44).toFixed(1));
+      shadow.setAttribute('rx', (doll.size * 0.42).toFixed(1));
+      shadow.setAttribute('ry', '6');
+      shadow.setAttribute('fill', 'rgba(62, 39, 35, 0.22)');
+      g.appendChild(shadow);
+
+      // 목표 인형 표시 링 (직접 조작 시 인형 클릭하면 목표로 표시 가능)
+      if (state.targetDollId === doll.id) {
+        const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        ring.setAttribute('cx', '0');
+        ring.setAttribute('cy', '0');
+        ring.setAttribute('r', (doll.size * 0.62).toFixed(1));
+        ring.setAttribute('fill', 'none');
+        ring.setAttribute('stroke', '#ff3d00');
+        ring.setAttribute('stroke-width', '3.5');
+        ring.setAttribute('stroke-dasharray', '6 4');
+        g.appendChild(ring);
+      }
+
+      // 인형 본체
+      const bodyG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      bodyG.innerHTML = createDollGraphicSVG(doll, doll.size);
+      g.appendChild(bodyG);
+
+      // 이름표 옵션 처리
+      const labelMode = state.config.labelMode;
+      if (labelMode !== 'none') {
+        const textVal = labelMode === 'number' ? `${doll.index}` : doll.nickname;
+        const badgeW = Math.max(26, textVal.length * 11 + 10);
+        const tagBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        tagBg.setAttribute('x', (-badgeW / 2).toFixed(1));
+        tagBg.setAttribute('y', (doll.size * 0.34).toFixed(1));
+        tagBg.setAttribute('width', badgeW.toFixed(1));
+        tagBg.setAttribute('height', '18');
+        tagBg.setAttribute('rx', '9');
+        tagBg.setAttribute('fill', '#ffffff');
+        tagBg.setAttribute('stroke', '#5d4037');
+        tagBg.setAttribute('stroke-width', '1.5');
+        g.appendChild(tagBg);
+
+        const tagText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        tagText.setAttribute('x', '0');
+        tagText.setAttribute('y', (doll.size * 0.34 + 13).toFixed(1));
+        tagText.setAttribute('text-anchor', 'middle');
+        tagText.setAttribute('font-size', '11');
+        tagText.setAttribute('font-weight', '900');
+        tagText.setAttribute('fill', '#3e2723');
+        tagText.textContent = textVal;
+        g.appendChild(tagText);
+      }
+
+      // 인형 클릭 시: 직접 모드에서는 목표 표시 토글
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.isBusy) return;
+        if (state.mode === 'manual') {
+          state.targetDollId = (state.targetDollId === doll.id) ? null : doll.id;
+          updateTargetPill();
+          renderDolls();
+          playTone(660, 0.06);
+        }
+      });
+
+      layer.appendChild(g);
+    });
+
+    updateRemainBadge();
+  }
+
+  function updateTargetPill() {
+    const pill = document.getElementById('targetPill');
+    if (state.mode === 'auto') {
+      pill.textContent = '🎲 모든 인형 동일 확률 추첨';
+      return;
+    }
+    const target = state.dolls.find(d => d.id === state.targetDollId);
+    if (target) {
+      const label = state.config.labelMode === 'nickname' ? target.nickname : target.baseName;
+      pill.textContent = `🎯 목표: ${label}`;
+    } else {
+      pill.textContent = '🎯 목표: 인형을 눌러 표시 가능';
+    }
+  }
+
+  function updateRemainBadge() {
+    const badge = document.getElementById('remainBadge');
+    badge.textContent = `남은 인형 ${state.dolls.length} / ${state.config.count}개`;
+    const banner = document.getElementById('completeBanner');
+    if (state.dolls.length === 0 && state.config.removeMode === 'exclude') {
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+
+  // ==========================================
+  // 6. 집게 위치 및 팔 벌림 렌더링
+  // ==========================================
+  function renderClaw() {
+    const { x, y, openAngle } = state.claw;
+    document.getElementById('clawCarriage').setAttribute('transform', `translate(${x.toFixed(1)}, 90)`);
+    document.getElementById('clawWire').setAttribute('x1', x.toFixed(1));
+    document.getElementById('clawWire').setAttribute('x2', x.toFixed(1));
+    document.getElementById('clawWire').setAttribute('y2', y.toFixed(1));
+    document.getElementById('clawHead').setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+
+    const guide = document.getElementById('aimGuideLine');
+    guide.setAttribute('x1', x.toFixed(1));
+    guide.setAttribute('x2', x.toFixed(1));
+    guide.setAttribute('y1', (y + 30).toFixed(1));
+    guide.setAttribute('opacity', state.isBusy ? '0.15' : '0.45');
+
+    // 집게발 회전각 (openAngle: 1 = 활짝 열림, 0 = 오므림)
+    const deg = openAngle * 24;
+    document.getElementById('clawLeftArm').setAttribute('transform', `rotate(${deg.toFixed(1)} -8 6)`);
+    document.getElementById('clawRightArm').setAttribute('transform', `rotate(${(-deg).toFixed(1)} 8 6)`);
+  }
+
+  function renderLastAttemptMarker() {
+    const layer = document.getElementById('lastAttemptLayer');
+    layer.innerHTML = '';
+    if (state.lastAttemptX === null) return;
+    const x = state.lastAttemptX;
+    layer.innerHTML = `
+      <line x1="${x}" y1="105" x2="${x}" y2="435" stroke="#78909c" stroke-width="2" stroke-dasharray="4 4"/>
+      <circle cx="${x}" cy="435" r="14" fill="none" stroke="#78909c" stroke-width="2"/>
+      <text x="${x}" y="458" text-anchor="middle" font-size="11" font-weight="800" fill="#546e7a">이전 위치</text>
+    `;
+  }
+
+  // ==========================================
+  // 7. 연속 이동 루프 및 터치/마우스 바인딩
+  // ==========================================
+  function getSpeedPxPerSec() {
+    if (state.config.speed === 'slow') return 145;
+    if (state.config.speed === 'fast') return 340;
+    return 235;
+  }
+
+  let lastTickTime = performance.now();
+  function mainLoop(now) {
+    const dt = Math.min(0.05, (now - lastTickTime) / 1000);
+    lastTickTime = now;
+
+    if (!state.isBusy && state.movingDir !== 0 && state.mode === 'manual') {
+      const nextX = state.claw.x + state.movingDir * getSpeedPxPerSec() * dt;
+      state.claw.x = Math.max(state.claw.minX, Math.min(state.claw.maxX, nextX));
+      renderClaw();
+    }
+
+    state.animFrameId = requestAnimationFrame(mainLoop);
+  }
+
+  function bindHoldButton(btnId, dir) {
+    const btn = document.getElementById(btnId);
+    const startMove = (e) => {
+      e.preventDefault();
+      if (state.isBusy || state.mode !== 'manual') return;
+      state.movingDir = dir;
+      btn.classList.add('pressing');
+      playTone(dir < 0 ? 440 : 493.88, 0.05, 'sine', 0.05);
+    };
+    const stopMove = () => {
+      if (state.movingDir === dir) state.movingDir = 0;
+      btn.classList.remove('pressing');
+    };
+
+    btn.addEventListener('mousedown', startMove);
+    btn.addEventListener('touchstart', startMove, { passive: false });
+    window.addEventListener('mouseup', stopMove);
+    window.addEventListener('touchend', stopMove);
+    btn.addEventListener('mouseleave', stopMove);
+  }
+
+  // 기계 SVG 위 빈 공간 터치/클릭 시 해당 X 위치로 이동 후 자동 잡기
+  function bindStageTap() {
+    const svg = document.getElementById('clawSvg');
+    svg.addEventListener('click', (e) => {
+      if (state.isBusy || state.mode !== 'manual') return;
+      if (state.dolls.length === 0) return;
+
+      const rect = svg.getBoundingClientRect();
+      const clickX = ((e.clientX - rect.left) / rect.width) * 800;
+      if (clickX < 185 || clickX > 745) return;
+
+      const targetX = Math.max(state.claw.minX, Math.min(state.claw.maxX, clickX));
+      runMoveAndGrabTo(targetX, null);
+    });
+  }
+
+  // ==========================================
+  // 8. 핵심 애니메이션 시퀀스 (이동 -> 열림 -> 하강 -> 닫힘 -> 상승 -> 출구 운반)
+  // ==========================================
+  function setControlsDisabled(disabled) {
+    state.isBusy = disabled;
+    document.querySelectorAll('.ctrl-btn, .mode-tab, #resetBtn, #settingsBtn').forEach(el => {
+      el.disabled = disabled;
+    });
+    renderClaw();
+  }
+
+  function animateValue(from, to, durationMs, onUpdate) {
+    return new Promise(resolve => {
+      const start = performance.now();
+      function step(now) {
+        if (!state.isBusy) { resolve(); return; }
+        const t = Math.min(1, (now - start) / durationMs);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        onUpdate(from + (to - from) * eased);
+        if (t < 1) requestAnimationFrame(step);
+        else resolve();
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function sleep(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  // 직접 조작: 현재 위치에서 바로 잡기
+  function triggerManualGrab() {
+    if (state.isBusy || state.mode !== 'manual') return;
+    if (state.dolls.length === 0) {
+      setFeedback('기계 안에 남은 인형이 없어요! 다시 시작을 눌러주세요.', 'miss');
+      return;
+    }
+    state.movingDir = 0;
+    runClawSequence(null);
+  }
+
+  // 기계 터치 또는 자동 모드: 목표 X로 이동한 뒤 잡기
+  async function runMoveAndGrabTo(targetX, forcedDoll) {
+    if (state.isBusy) return;
+    setControlsDisabled(true);
+    document.getElementById('retryBtn').style.display = 'none';
+    setFeedback('집게가 목표 위치로 이동하고 있어요...', '');
+
+    const dist = Math.abs(targetX - state.claw.x);
+    const moveMs = Math.max(250, (dist / getSpeedPxPerSec()) * 1000);
+    await animateValue(state.claw.x, targetX, moveMs, (val) => {
+      state.claw.x = val;
+      renderClaw();
+    });
+
+    await runClawSequence(forcedDoll, true);
+  }
+
+  // 자동 차례 뽑기 실행
+  function triggerAutoDraw() {
+    if (state.isBusy || state.mode !== 'auto') return;
+    if (state.dolls.length === 0) {
+      setFeedback('모든 차례를 다 뽑았어요! 다시 시작을 눌러주세요.', 'success');
+      return;
+    }
+
+    // 현재 남은 대상 중 완전히 동일한 확률(1/N)로 추첨
+    const pickIdx = Math.floor(Math.random() * state.dolls.length);
+    const chosenDoll = state.dolls[pickIdx];
+    runMoveAndGrabTo(chosenDoll.x, chosenDoll);
+  }
+
+  async function runClawSequence(forcedDoll = null, alreadyLocked = false) {
+    if (!alreadyLocked) setControlsDisabled(true);
+    document.getElementById('retryBtn').style.display = 'none';
+
+    // 지난 시도 위치 기록 갱신
+    state.lastAttemptX = Math.round(state.claw.x);
+    renderLastAttemptMarker();
+
+    // 1) 집게 활짝 열기
+    setFeedback('집게가 활짝 열리고 내려가요!', '');
+    await animateValue(state.claw.openAngle, 1.25, 220, (v) => {
+      state.claw.openAngle = v;
+      renderClaw();
+    });
+
+    // 2) 판정: 실제 집게 위치와 인형 위치 비교
+    let caughtDoll = forcedDoll;
+    let dropTargetY = 385;
+
+    if (!caughtDoll) {
+      const hitRadius = state.config.assistMode === 'assist' ? 36 : 22;
+      let bestDist = Infinity;
+      state.dolls.forEach(d => {
+        const dx = Math.abs(d.x - state.claw.x);
+        if (dx <= hitRadius && dx < bestDist) {
+          bestDist = dx;
+          caughtDoll = d;
+        }
+      });
+    }
+
+    if (caughtDoll) {
+      // 도움 모드이거나 자동 모드이면 인형 중심으로 미세 정렬
+      if (state.config.assistMode === 'assist' || forcedDoll) {
+        await animateValue(state.claw.x, caughtDoll.x, 160, (v) => {
+          state.claw.x = v;
+          renderClaw();
+        });
+      }
+      dropTargetY = caughtDoll.y - caughtDoll.size * 0.48;
+    }
+
+    // 3) 집게 하강
+    playTone(392, 0.12, 'sine', 0.06);
+    await animateValue(state.claw.y, dropTargetY, 620, (v) => {
+      state.claw.y = v;
+      renderClaw();
+    });
+
+    // 4) 집게 닫힘 (잡기)
+    playTone(523.25, 0.1, 'triangle', 0.08);
+    await animateValue(state.claw.openAngle, caughtDoll ? 0.22 : 0.05, 260, (v) => {
+      state.claw.openAngle = v;
+      renderClaw();
+    });
+
+    // 잡힌 인형이 있으면 기계 바닥 목록에서 분리해 집게 레이어로 이동
+    const grabbedLayer = document.getElementById('grabbedDollLayer');
+    if (caughtDoll) {
+      state.dolls = state.dolls.filter(d => d.id !== caughtDoll.id);
+      renderDolls();
+      renderGrabbedDoll(caughtDoll, state.claw.x, state.claw.y + caughtDoll.size * 0.48);
+    }
+
+    // 5) 집게 상승
+    await animateValue(state.claw.y, state.claw.restY, 620, (v) => {
+      state.claw.y = v;
+      renderClaw();
+      if (caughtDoll) {
+        renderGrabbedDoll(caughtDoll, state.claw.x, state.claw.y + caughtDoll.size * 0.48);
+      }
+    });
+
+    // 6-A) 놓친 경우
+    if (!caughtDoll) {
+      grabbedLayer.innerHTML = '';
+      await animateValue(state.claw.openAngle, 1, 200, (v) => {
+        state.claw.openAngle = v;
+        renderClaw();
+      });
+      playMissSound();
+      setFeedback('아쉽지만 빈 집게가 올라왔어요. 조금 옆으로 움직여 볼까요?', 'miss');
+      document.getElementById('retryBtn').style.display = 'inline-block';
+      setControlsDisabled(false);
+      return;
+    }
+
+    // 6-B) 잡은 경우 -> 출구(x = 116)까지 운반
+    setFeedback('우와, 잡았어요! 출구로 조심조심 옮기고 있어요...', 'success');
+    const chuteX = 116;
+    const carryMs = Math.max(450, (Math.abs(state.claw.x - chuteX) / getSpeedPxPerSec()) * 1000);
+    await animateValue(state.claw.x, chuteX, carryMs, (v) => {
+      state.claw.x = v;
+      renderClaw();
+      renderGrabbedDoll(caughtDoll, state.claw.x, state.claw.y + caughtDoll.size * 0.48);
+    });
+
+    // 출구 위에서 집게 열기 & 인형 떨어뜨리기
+    await animateValue(state.claw.openAngle, 1.25, 220, (v) => {
+      state.claw.openAngle = v;
+      renderClaw();
+    });
+
+    const startDropY = state.claw.y + caughtDoll.size * 0.48;
+    await animateValue(startDropY, 415, 380, (v) => {
+      renderGrabbedDoll(caughtDoll, chuteX, v);
+    });
+    grabbedLayer.innerHTML = '';
+
+    // 7) 결과 반영 (제외 모드 vs 다시 넣기 모드)
+    playWinSound();
+    recordSuccess(caughtDoll);
+
+    if (state.config.removeMode === 'keep') {
+      // 다음 차례에 다시 넣기 옵션일 때 새 위치로 복귀
+      caughtDoll.x = 230 + Math.random() * 470;
+      caughtDoll.y = 395 + Math.random() * 35;
+      state.dolls.push(caughtDoll);
+      renderDolls();
+    } else if (state.targetDollId === caughtDoll.id) {
+      state.targetDollId = null;
+      updateTargetPill();
+    }
+
+    // 집게 중앙 복귀
+    await animateValue(state.claw.x, 400, 420, (v) => {
+      state.claw.x = v;
+      state.claw.openAngle = 1;
+      renderClaw();
+    });
+
+    setControlsDisabled(false);
+  }
+
+  function renderGrabbedDoll(doll, x, y) {
+    const layer = document.getElementById('grabbedDollLayer');
+    layer.innerHTML = `<g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">${createDollGraphicSVG(doll, doll.size)}</g>`;
+  }
+
+  // ==========================================
+  // 9. 결과 카드 및 뽑힌 순서 기록 업데이트
+  // ==========================================
+  function recordSuccess(doll) {
+    state.history.push(doll);
+    const displayName = state.config.labelMode === 'nickname'
+      ? doll.nickname
+      : (state.config.labelMode === 'number' ? `${doll.index}번 ${doll.baseName}` : doll.baseName);
+
+    // 방금 만난 인형 결과 카드
+    const iconBox = document.getElementById('resultIconBox');
+    iconBox.innerHTML = `<svg width="46" height="46" viewBox="-34 -34 68 68">${createDollGraphicSVG(doll, 54)}</svg>`;
+    document.getElementById('resultTitle').textContent = `${state.history.length}번째 만남: ${displayName}`;
+    document.getElementById('resultDesc').textContent =
+      state.config.removeMode === 'exclude'
+        ? `출구로 무사히 도착했어요! 기계 안에 ${state.dolls.length}개 남았어요.`
+        : '출구로 나왔어요! 설정에 따라 다음 차례를 위해 기계에 다시 들어갔어요.';
+
+    setFeedback(`🎉 '${displayName}' 인형이 출구로 나왔어요!`, 'success');
+
+    // 뽑힌 순서 그리드 렌더링
+    const grid = document.getElementById('historyGrid');
+    grid.innerHTML = '';
+    state.history.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'history-item';
+      const label = state.config.labelMode === 'nickname' ? item.nickname : item.baseName;
+      card.innerHTML = `
+        <span class="order-num">${idx + 1}</span>
+        <svg width="40" height="40" viewBox="-34 -34 68 68">${createDollGraphicSVG(item, 50)}</svg>
+        <span class="history-name">${label}</span>
+      `;
+      grid.appendChild(card);
+    });
+    grid.scrollTop = grid.scrollHeight;
+  }
+
+  function setFeedback(msg, tone) {
+    const strip = document.getElementById('feedbackStrip');
+    strip.className = 'feedback-strip' + (tone ? ` ${tone}` : '');
+    document.getElementById('feedbackText').textContent = msg;
+  }
+
+  function resetClawPosition() {
+    if (state.isBusy) return;
+    document.getElementById('retryBtn').style.display = 'none';
+    setFeedback('다시 도전해봐요! 좌우로 움직여 위치를 맞춰보세요.', '');
+  }
+
+  // ==========================================
+  // 10. 모드 전환 및 초기화
+  // ==========================================
+  function switchMode(newMode) {
+    if (state.isBusy || state.mode === newMode) return;
+    state.mode = newMode;
+    state.movingDir = 0;
+
+    document.getElementById('tabManual').classList.toggle('active', newMode === 'manual');
+    document.getElementById('tabAuto').classList.toggle('active', newMode === 'auto');
+
+    const banner = document.getElementById('modeBanner');
+    const desc = document.getElementById('modeDesc');
+    const controls = document.getElementById('controlsBar');
+
+    if (newMode === 'manual') {
+      banner.classList.remove('auto-mode');
+      desc.textContent = '직접 탐색 모드: 좌우 버튼이나 기계 위를 눌러 위치를 정하고 잡아보세요!';
+      controls.classList.remove('auto-layout');
+      controls.innerHTML = `
+        <button class="ctrl-btn move-btn" id="btnLeft" aria-label="왼쪽으로 이동">◀ 왼쪽</button>
+        <button class="ctrl-btn move-btn" id="btnRight" aria-label="오른쪽으로 이동">오른쪽 ▶</button>
+        <button class="ctrl-btn grab-btn" id="btnGrab" onclick="triggerManualGrab()">✊ 잡기!</button>
+      `;
+      bindHoldButton('btnLeft', -1);
+      bindHoldButton('btnRight', 1);
+      setFeedback('직접 조작 모드예요. 원하는 인형 위로 집게를 움직여 보세요!', '');
+    } else {
+      banner.classList.add('auto-mode');
+      desc.textContent = '공정 차례 뽑기: 남은 인형 중 같은 확률로 1개를 뽑아 집게가 자동으로 데려옵니다.';
+      controls.classList.add('auto-layout');
+      controls.innerHTML = `
+        <button class="ctrl-btn auto-btn" id="btnAutoDraw" onclick="triggerAutoDraw()">🎲 차례 한 명 뽑기</button>
+      `;
+      setFeedback('친구들과 합의한 차례 뽑기 모드예요. 버튼을 누르면 집게가 자동으로 뽑아줍니다.', '');
+    }
+
+    updateTargetPill();
+    renderDolls();
+  }
+
+  function confirmReset() {
+    if (state.isBusy) return;
+    resetGameKeepSettings();
+  }
+
+  function resetGameKeepSettings() {
+    state.isBusy = false;
+    state.movingDir = 0;
+    state.claw.x = 400;
+    state.claw.y = state.claw.restY;
+    state.claw.openAngle = 1;
+    state.history = [];
+    state.lastAttemptX = null;
+
+    document.getElementById('grabbedDollLayer').innerHTML = '';
+    document.getElementById('retryBtn').style.display = 'none';
+    document.getElementById('resultIconBox').innerHTML = '<span style="font-size:1.8rem;">🧸</span>';
+    document.getElementById('resultTitle').textContent = '아직 뽑기 전이에요';
+    document.getElementById('resultDesc').textContent = '인형을 잡아서 출구로 데려오면 여기에서 크게 만날 수 있어요.';
+    document.getElementById('historyGrid').innerHTML = '<div class="empty-history">인형을 뽑으면 순서대로 그림이 남아요!</div>';
+
+    renderLastAttemptMarker();
+    buildDolls();
+    renderDolls();
+    renderClaw();
+    setFeedback('기계가 새로 준비되었어요! 즐겁게 인형뽑기를 시작해 볼까요?', '');
+  }
+
+  // ==========================================
+  // 11. 테마 적용 및 교사 설정 모달
+  // ==========================================
+  function applyThemeVisuals() {
+    const t = state.config.theme;
+    const outer = document.getElementById('machineOuter');
+    const header = document.getElementById('machineHeader');
+    const sign = document.getElementById('machineSignText');
+    const decor = document.getElementById('themeDecorLayer');
+    const themeLabel = document.getElementById('themeDisplay');
+
+    if (t === 'fruitshop') {
+      document.documentElement.style.setProperty('--bg-grad-1', '#fff6ed');
+      document.documentElement.style.setProperty('--bg-grad-2', '#ffe0cc');
+      outer.setAttribute('fill', '#ff8a65');
+      outer.setAttribute('stroke', '#d84315');
+      header.setAttribute('fill', '#ffd54f');
+      header.setAttribute('stroke', '#f57f17');
+      sign.textContent = '🍓 상큼 과일 인형 가게 🍎';
+      themeLabel.textContent = '상큼 과일 인형 가게';
+      decor.innerHTML = `
+        <path d="M 42 68 Q 75 95 108 68 Q 141 95 174 68 Q 207 95 240 68 Q 273 95 306 68 Q 339 95 372 68 Q 405 95 438 68 Q 471 95 504 68 Q 537 95 570 68 Q 603 95 636 68 Q 669 95 702 68 Q 730 95 758 68" fill="#ffe0b2" opacity="0.75"/>
+      `;
+    } else if (t === 'winter') {
+      document.documentElement.style.setProperty('--bg-grad-1', '#eef7ff');
+      document.documentElement.style.setProperty('--bg-grad-2', '#d6ebff');
+      outer.setAttribute('fill', '#5c6bc0');
+      outer.setAttribute('stroke', '#283593');
+      header.setAttribute('fill', '#ff7043');
+      header.setAttribute('stroke', '#bf360c');
+      sign.textContent = '❄️ 따뜻한 겨울 선물 가게 🎄';
+      themeLabel.textContent = '따뜻한 겨울 선물 가게';
+      decor.innerHTML = `
+        <circle cx="150" cy="140" r="6" fill="#bbdefb" opacity="0.7"/>
+        <circle cx="290" cy="180" r="5" fill="#bbdefb" opacity="0.7"/>
+        <circle cx="520" cy="150" r="7" fill="#bbdefb" opacity="0.7"/>
+        <circle cx="650" cy="210" r="5" fill="#bbdefb" opacity="0.7"/>
+      `;
+    } else {
+      document.documentElement.style.setProperty('--bg-grad-1', '#fbf6ee');
+      document.documentElement.style.setProperty('--bg-grad-2', '#eedec8');
+      outer.setAttribute('fill', '#c89d6c');
+      outer.setAttribute('stroke', '#795548');
+      header.setAttribute('fill', '#fff59d');
+      header.setAttribute('stroke', '#8d6e63');
+      sign.textContent = '📦 우리 반 종이상자 인형뽑기 🖍️';
+      themeLabel.textContent = '아이들이 꾸민 종이상자 기계';
+      decor.innerHTML = `
+        <text x="680" y="135" font-size="26" opacity="0.35">⭐</text>
+        <text x="230" y="150" font-size="24" opacity="0.35">🌈</text>
+        <text x="620" y="240" font-size="24" opacity="0.35">🖍️</text>
+      `;
+    }
+  }
+
+  function openSettings() {
+    if (state.isBusy) return;
+    document.getElementById('nicknameInput').value = state.config.nicknames.join(', ');
+    document.getElementById('settingsModal').classList.add('open');
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  // 모달 내 칩 버튼 토글 바인딩
+  document.querySelectorAll('.chip-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip-btn');
+      if (!btn) return;
+      row.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+
+  function applySettings() {
+    document.querySelectorAll('.chip-row').forEach(row => {
+      const key = row.dataset.key;
+      const sel = row.querySelector('.chip-btn.selected');
+      if (sel) {
+        const val = sel.dataset.val;
+        state.config[key] = key === 'count' ? parseInt(val, 10) : val;
+      }
+    });
+
+    const rawNick = document.getElementById('nicknameInput').value.trim();
+    if (rawNick) {
+      const parsed = rawNick.split(/[
+,]+/).map(s => s.trim()).filter(Boolean);
+      state.config.nicknames = parsed.length > 0 ? parsed : [...DEFAULT_NICKNAMES];
+    } else {
+      state.config.nicknames = [...DEFAULT_NICKNAMES];
+    }
+
+    closeSettings();
+    applyThemeVisuals();
+    resetGameKeepSettings();
+  }
+
+  // 키보드 좌우 화살표 & 스페이스바 지원 (PC 사용 편의)
+  window.addEventListener('keydown', (e) => {
+    if (document.getElementById('settingsModal').classList.contains('open')) return;
+    if (state.isBusy || state.mode !== 'manual') return;
+    if (e.key === 'ArrowLeft') state.movingDir = -1;
+    if (e.key === 'ArrowRight') state.movingDir = 1;
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      triggerManualGrab();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' && state.movingDir === -1) state.movingDir = 0;
+    if (e.key === 'ArrowRight' && state.movingDir === 1) state.movingDir = 0;
+  });
+
+  // 초기 부팅
+  bindHoldButton('btnLeft', -1);
+  bindHoldButton('btnRight', 1);
+  bindStageTap();
+  applyThemeVisuals();
+  resetGameKeepSettings();
+  requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>
